@@ -1,8 +1,8 @@
 # pton-sell-signal — primer
 
-**Purpose:** Marco holds ~$40k of PTON, doesn't need the cash, and wants to exit a sideways stock near
+**Purpose:** The owner holds a PTON position, has no deadline to sell, and wants to exit a sideways stock near
 the top of its trading range. The dashboard gives a daily SELL A CHUNK / WATCH / HOLD verdict and a
-4-tranche sell plan. Explicitly *not* a price forecaster (Marco agreed to approach A in the design doc).
+4-tranche sell plan. Explicitly *not* a price forecaster (approach A in the design doc).
 
 **Architecture**
 - `pton/indicators.py` range position (120d), Wilder RSI(14), Bollinger %B(20, 2σ)

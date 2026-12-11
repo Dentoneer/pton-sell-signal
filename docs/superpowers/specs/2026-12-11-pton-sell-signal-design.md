@@ -4,7 +4,7 @@ _2026-12-11_
 
 ## Intent
 
-Marco holds ~$40k of Peloton (PTON). He doesn't need the cash. The stock has been moving
+The owner holds a Peloton (PTON) position and has no deadline to sell. The stock has been moving
 sideways, and he wants to exit near the **top of its trading range** rather than at a random
 point. He asked for a dashboard that gives a simple, data-based "sell now / wait" recommendation.
 
@@ -21,13 +21,13 @@ point. He asked for a dashboard that gives a simple, data-based "sell now / wait
 ## Non-goals
 
 - Predicting future prices or "the exact top". No forecast line.
-- Trading automatically. The dashboard recommends; Marco places orders himself.
+- Trading automatically. The dashboard recommends; the owner places orders themselves.
 - Covering other tickers (the code may be generic, but the UI is PTON-only).
 
 ## Anti-goals (failure even if it "works")
 
 - False precision: anything that looks like a prediction ("PTON will hit $X by March").
-- Exposing Marco's position (share count, cost basis, dollar amount) on a public page.
+- Exposing the owner's position (share count, cost basis, dollar amount) on a public page.
 - A signal that fires so often or so rarely that it's useless (checked by the backtest).
 
 ## Approaches considered
@@ -95,7 +95,7 @@ This is shown on the dashboard so the rule's track record is visible, not assume
 Context panel: analyst mean/low/high price targets and next earnings date (from the data source;
 shown as context only, not fed into the verdict).
 
-## Architecture (builder's call, following Marco's existing dashboards)
+## Architecture (builder's call, following the owner's existing dashboards)
 
 - **Repo:** `Documents\github\pton-sell-signal` (new), with `CLAUDE.md` + `STATE.md` primer.
 - **Data job:** Python script fetches daily OHLC, earnings dates, and analyst targets
