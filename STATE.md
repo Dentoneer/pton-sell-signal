@@ -13,7 +13,7 @@ _Last updated: 2026-12-11_
 - Position/tax inputs stored in localStorage only, so the public page leaks nothing.
 
 ## Open threads / next steps
-- Marco may place standing limit-sell orders at Morgan Stanley; candidate: add a "suggested limit prices" panel (80% of range, 6-mo high, analyst median) to the page.
+- Marco may place standing GTC limit-sell orders at Morgan Stanley at Work (shares never expire; GTC orders and options do). Check Peloton trading window / 10b5-1 first.
 - Optional: phone notification when verdict flips to SELL.
 - Phone-width layout couldn't be confirmed in headless Chrome (min ~500px viewport); check on a real phone.
 
@@ -21,4 +21,4 @@ _Last updated: 2026-12-11_
 - Marco's actual holdings (Morgan Stanley at Work): 9,448 PTON shares + 181 ESPP shares (~$54k at $5.62); 1,751 NQ + 1,200 ISO options underwater (keep, nothing to sell).
 - He is/was a Peloton employee → trading windows/blackouts and pre-clearance may apply; must check before placing GTC limit orders.
 - Suggested ladder given: ~2,400 sh each @ $6.25 / $6.60 / $7.00, rest @ $7.75 (GTC limit). He asked about a single $7 exit.
-- Next (optional): "suggested limit prices" panel in index.html computed from latest hi120/lo120 + analyst median/mean in build.py. Tests: `.venv/Scripts/python -m pytest -q`; build: `.venv/Scripts/python build.py`.
+- DONE: "Suggested limit-sell prices" box (pton/ladder.py `suggest_ladder`, JSON key `ladder`): SELL-zone start, 6-mo high, analyst median, analyst mean; rounded to $0.05, ascending, ≥2% above close. Order sizes use the shares saved in localStorage.

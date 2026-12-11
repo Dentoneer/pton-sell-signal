@@ -115,6 +115,12 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px
     <details><summary>Show data table (last 30 days)</summary><div id="tbl"></div></details>
   </div>
 
+  <div class="card">
+    <h2>Suggested limit-sell prices (recalculated daily)</h2>
+    <div class="muted" style="margin-bottom:10px">Four "good-til-canceled" limit orders, one per tranche. If these move more than a few cents from the orders you placed, consider updating them.</div>
+    <div id="ladder"></div>
+  </div>
+
   <div class="grid2">
     <div class="card">
       <h2>Your sell plan</h2>
@@ -182,7 +188,7 @@ function render() {
   if (G.trailing_stop) notes.push(["crit", "▼", `Safety net: price is ${pct(-G.drawdown_from_high)} below its 6-month high (alert at ${pct(T.trailing_stop)}). Consider selling the remaining shares rather than waiting for a recovery.`]);
   $("notes").innerHTML = notes.map(([c, i, t]) => `<div class="note ${c}"><span class="ic">${i}</span><span>${t}</span></div>`).join("");
 
-  drawChart(); table(); evidence(); context(); plan();
+  drawChart(); table(); evidence(); context(); plan(); ladder();
 }
 
 function drawChart() {
@@ -259,6 +265,18 @@ function context() {
   $("earnTbl").innerHTML = h + "</table>";
 }
 
+function ladder() {
+  const R = D.ladder; if (!R) { $("ladder").textContent = "Not available yet."; return; }
+  const p = loadP(), shares = parseFloat(p.shares), N = D.thresholds.tranches, sold = p.sold || [];
+  const per = shares > 0 ? Math.floor(shares / N) : null, last = shares > 0 ? shares - per * (N - 1) : null;
+  let h = "<table><tr><th>Order</th><th>Limit price</th><th>vs. today</th>" + (per ? "<th>Shares</th><th>If it fills</th>" : "") + "<th style=\"text-align:left\">Based on</th></tr>";
+  R.forEach((r, i) => { const n = i === N - 1 ? last : per;
+    h += `<tr${sold[i] ? ' style="opacity:.45"' : ""}><td>${i + 1}${sold[i] ? " ✓" : ""}</td><td><b>${fmt$(r.price)}</b></td><td>+${r.vs_close_pct}%</td>` +
+      (per ? `<td>${n.toLocaleString(undefined, {maximumFractionDigits: 2})}</td><td>$${(n * r.price).toLocaleString(undefined, {maximumFractionDigits: 0})}</td>` : "") +
+      `<td style="text-align:left">${esc(r.why)}</td></tr>`; });
+  $("ladder").innerHTML = h + "</table>" + (per ? "" : `<div class="muted" style="margin-top:6px">Enter your shares in "Your sell plan" below to see order sizes.</div>`);
+}
+
 // ---- private position plan (localStorage only) ----
 const KEY = "pton-plan-v1";
 const loadP = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
@@ -266,9 +284,9 @@ const saveP = p => localStorage.setItem(KEY, JSON.stringify(p));
 function plan() {
   const p = loadP(), N = D.thresholds.tranches;
   p.sold = p.sold || Array(N).fill(false);
-  for (const k of ["shares", "basis", "bought"]) { $(k).value = p[k] ?? ""; $(k).oninput = () => { p[k] = $(k).value; saveP(p); posCalc(p); }; }
+  for (const k of ["shares", "basis", "bought"]) { $(k).value = p[k] ?? ""; $(k).oninput = () => { p[k] = $(k).value; saveP(p); posCalc(p); ladder(); }; }
   $("tranches").innerHTML = p.sold.map((s, i) => `<button class="${s ? "done" : ""}" data-i="${i}">${s ? "✓ " : ""}${i + 1}</button>`).join("");
-  $("tranches").querySelectorAll("button").forEach(btn => btn.onclick = () => { const i = +btn.dataset.i; p.sold[i] = !p.sold[i]; saveP(p); plan(); });
+  $("tranches").querySelectorAll("button").forEach(btn => btn.onclick = () => { const i = +btn.dataset.i; p.sold[i] = !p.sold[i]; saveP(p); plan(); ladder(); });
   posCalc(p);
 }
 function posCalc(p) {

@@ -8,6 +8,7 @@ the top of its trading range. The dashboard gives a daily SELL A CHUNK / WATCH /
 - `pton/indicators.py` range position (120d), Wilder RSI(14), Bollinger %B(20, 2σ)
 - `pton/signal.py` `verdict()`, `compute_frame()`, `guards()` (earnings ≤5 trading days, breakout, 20% trailing stop)
 - `pton/backtest.py` `backtest()` (rolling 126-day windows vs random-day baseline) and `followthrough()` (20-day forward returns after SELL days)
+- `pton/ladder.py` `suggest_ladder()` daily 4-order limit-price ladder
 - `pton/config.py` every threshold
 - `build.py` yfinance → `data/signal.json` (exits 1 and keeps old JSON on fetch failure)
 - `index.html` static page, hand-drawn SVG chart, no build step, no CDN

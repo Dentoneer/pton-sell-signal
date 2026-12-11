@@ -1,13 +1,13 @@
 {
  "ticker": "PTON",
  "as_of": "2026-12-11",
- "generated_at": "2026-12-11T16:08:53+00:00",
+ "generated_at": "2026-12-11T21:20:49+00:00",
  "latest": {
-  "close": 5.6,
-  "change_pct": 2.38,
-  "range_pos": 0.4451,
-  "rsi": 51.8,
-  "pct_b": 0.573,
+  "close": 5.465,
+  "change_pct": -0.09,
+  "range_pos": 0.3709,
+  "rsi": 48.3,
+  "pct_b": 0.441,
   "hi120": 6.61,
   "lo120": 4.79,
   "verdict": "HOLD"
@@ -18,7 +18,7 @@
   "next_earnings": "2027-02-04",
   "breakout": false,
   "trailing_stop": false,
-  "drawdown_from_high": -0.15279882125279765
+  "drawdown_from_high": -0.17322238393325717
  },
  "chart": {
   "dates": [
@@ -527,7 +527,7 @@
    5.51,
    5.62,
    5.47,
-   5.6
+   5.465
   ],
   "hi120": [
    9.0,
@@ -1289,7 +1289,7 @@
    6.0509,
    6.0282,
    6.0093,
-   6.0138
+   6.0067
   ],
   "bb_lower": [
    6.1557,
@@ -1543,7 +1543,7 @@
    5.0446,
    5.0483,
    5.0422,
-   5.0447
+   5.0383
   ],
   "verdict": [
    "HOLD",
@@ -1828,6 +1828,28 @@
   "median": 7.0,
   "high": 20.0
  },
+ "ladder": [
+  {
+   "price": 6.25,
+   "why": "Start of the SELL zone (top 20% of the 6-month range)",
+   "vs_close_pct": 14.4
+  },
+  {
+   "price": 6.6,
+   "why": "6-month high",
+   "vs_close_pct": 20.8
+  },
+  {
+   "price": 7.0,
+   "why": "Analysts' median target",
+   "vs_close_pct": 28.1
+  },
+  {
+   "price": 7.75,
+   "why": "Analysts' average target",
+   "vs_close_pct": 41.8
+  }
+ ],
  "earnings_history": [
   {
    "date": "2026-11-05",
