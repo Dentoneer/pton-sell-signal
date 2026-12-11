@@ -104,13 +104,13 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px
   </div>
 
   <div class="card">
-    <h2>PTON daily close, last 12 months, and likely range for the next 6</h2>
+    <h2>PTON daily close, last 18 months, and likely range for the next 6</h2>
     <div class="legend">
       <span><span class="sw" style="background:var(--series-1)"></span>Close</span>
       <span><span class="sw" style="background:var(--band);height:10px"></span>6-month high–low range</span>
       <span><span class="sw" style="background:var(--text-secondary);height:1px"></span>Bollinger bands</span>
       <span><span class="sw" style="background:var(--series-1);opacity:.25;height:10px"></span>Likely range next 6 months (not a forecast)</span>
-      <span>▼ SELL day</span><span>┆ Earnings</span>
+      <span><span class="sw" style="background:var(--warning);opacity:.35;height:10px"></span>Holiday season (Nov 20 – Jan 5)</span><span>▼ SELL day</span><span>┆ Earnings</span>
     </div>
     <div class="chartbox" id="chartbox"><svg id="chart" width="100%" height="300"></svg><div class="tip" id="tip"></div></div>
     <div class="muted" id="outlookCaption" style="margin-top:8px"></div>
@@ -221,6 +221,17 @@ function drawChart() {
   C.hi120.forEach((v, i) => { if (v != null) band += (band ? "L" : "M") + x(i) + "," + y(v); });
   for (let i = n - 1; i >= 0; i--) if (C.lo120[i] != null) back += "L" + x(i) + "," + y(C.lo120[i]);
   if (band) s += `<path d="${band}${back}Z" fill="var(--band)"/>`;
+  // holiday seasons (Nov 20 - Jan 5), including the part still ahead
+  const years = [...new Set(allDates.map(d => +d.slice(0, 4)))];
+  years.forEach(yr => {
+    const a = `${yr}-11-20`, b = `${yr + 1}-01-05`;
+    let i0 = allDates.findIndex(d => d >= a), i1 = -1;
+    allDates.forEach((d, i) => { if (d <= b) i1 = i; });
+    if (i0 < 0 || i1 < i0) return;
+    const xa = x(i0), xb = x(i1);
+    s += `<rect x="${xa.toFixed(1)}" y="${m.t}" width="${Math.max(2, xb - xa).toFixed(1)}" height="${H - m.t - m.b}" fill="var(--warning)" opacity="0.10"/>`;
+    s += `<text x="${((xa + xb) / 2).toFixed(1)}" y="${m.t + 12}" text-anchor="middle">Holidays</text>`;
+  });
   if (O) {
     const x0 = x(n - 1), y0 = y(C.close[n - 1]);
     const cone = (loArr, hiArr) => {

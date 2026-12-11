@@ -19,7 +19,7 @@ from pton.outlook import outlook
 from pton.signal import compute_frame, guards
 
 OUT = Path(__file__).parent / "data" / "signal.json"
-CHART_DAYS = 252
+CHART_DAYS = 378  # ~18 months
 
 
 def _num(v, nd=4):
