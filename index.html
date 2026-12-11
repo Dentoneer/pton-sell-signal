@@ -104,14 +104,16 @@ details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px
   </div>
 
   <div class="card">
-    <h2>PTON daily close, last 12 months</h2>
+    <h2>PTON daily close, last 12 months, and likely range for the next 6</h2>
     <div class="legend">
       <span><span class="sw" style="background:var(--series-1)"></span>Close</span>
       <span><span class="sw" style="background:var(--band);height:10px"></span>6-month high–low range</span>
       <span><span class="sw" style="background:var(--text-secondary);height:1px"></span>Bollinger bands</span>
+      <span><span class="sw" style="background:var(--series-1);opacity:.25;height:10px"></span>Likely range next 6 months (not a forecast)</span>
       <span>▼ SELL day</span><span>┆ Earnings</span>
     </div>
     <div class="chartbox" id="chartbox"><svg id="chart" width="100%" height="300"></svg><div class="tip" id="tip"></div></div>
+    <div class="muted" id="outlookCaption" style="margin-top:8px"></div>
     <details><summary>Show data table (last 30 days)</summary><div id="tbl"></div></details>
   </div>
 
@@ -192,24 +194,62 @@ function render() {
 }
 
 function drawChart() {
-  const C = D.chart, svg = $("chart"), W = svg.clientWidth || 900, H = 300;
-  const m = {l: 44, r: 12, t: 10, b: 26}, n = C.dates.length;
-  const vals = [...C.close, ...C.bb_upper, ...C.bb_lower, ...C.hi120, ...C.lo120].filter(v => v != null);
-  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
-  const x = i => m.l + (i / (n - 1)) * (W - m.l - m.r), y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  const C = D.chart, O = D.outlook, svg = $("chart"), W = svg.clientWidth || 900, H = 300;
+  const n = C.dates.length, h = O ? O.horizon_days : 0, total = n + h;
+  const hasLadder = !!(O && D.ladder && D.ladder.length);
+  const m = {l: 44, r: hasLadder ? 46 : 12, t: O ? 18 : 10, b: 26};
+  const vals = [
+    ...C.close, ...C.bb_upper, ...C.bb_lower, ...C.hi120, ...C.lo120,
+    ...(O ? [...O.bands.p10, ...O.bands.p90] : []),
+    ...(hasLadder ? D.ladder.map(r => r.price) : []),
+  ].filter(v => v != null);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.06;
+  lo = Math.max(0, lo - pad); hi += pad;
+  const x = i => m.l + (i / (total - 1)) * (W - m.l - m.r), y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
   const line = (arr) => { let p = "", on = false; arr.forEach((v, i) => { if (v == null) { on = false; return; }
     p += (on ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); on = true; }); return p; };
   let s = "";
   const ticks = 5; for (let k = 0; k <= ticks; k++) { const v = lo + (hi - lo) * k / ticks, yy = y(v);
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${yy + 4}" text-anchor="end">$${v.toFixed(2)}</text>`; }
-  let lastMonth = "";
-  C.dates.forEach((d, i) => { const mo = d.slice(0, 7); if (mo !== lastMonth) { lastMonth = mo; if (i > 5 && i < n - 10)
-    s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${new Date(d + "T12:00").toLocaleString("en", {month: "short"})}</text>`; } });
+  const allDates = O ? [...C.dates, ...O.dates] : C.dates;
+  let lastMonth = "", lastTickX = -1e9;
+  allDates.forEach((d, i) => { const mo = d.slice(0, 7); if (mo !== lastMonth) { lastMonth = mo; const xx = x(i);
+    if (i > 5 && i < total - 8 && xx - lastTickX >= 32) { lastTickX = xx;
+      s += `<text x="${xx.toFixed(1)}" y="${H - 8}" text-anchor="middle">${new Date(d + "T12:00").toLocaleString("en", {month: "short"})}</text>`; } } });
   // range band
   let band = "", back = "";
   C.hi120.forEach((v, i) => { if (v != null) band += (band ? "L" : "M") + x(i) + "," + y(v); });
   for (let i = n - 1; i >= 0; i--) if (C.lo120[i] != null) back += "L" + x(i) + "," + y(C.lo120[i]);
   if (band) s += `<path d="${band}${back}Z" fill="var(--band)"/>`;
+  if (O) {
+    const x0 = x(n - 1), y0 = y(C.close[n - 1]);
+    const cone = (loArr, hiArr) => {
+      let d = `M${x0.toFixed(1)},${y0.toFixed(1)}`;
+      for (let i = 0; i < h; i++) d += `L${x(n + i).toFixed(1)},${y(hiArr[i]).toFixed(1)}`;
+      for (let i = h - 1; i >= 0; i--) d += `L${x(n + i).toFixed(1)},${y(loArr[i]).toFixed(1)}`;
+      return d + "Z";
+    };
+    let p50 = `M${x0.toFixed(1)},${y0.toFixed(1)}`;
+    for (let i = 0; i < h; i++) p50 += `L${x(n + i).toFixed(1)},${y(O.bands.p50[i]).toFixed(1)}`;
+    s += `<path d="${cone(O.bands.p10, O.bands.p90)}" fill="var(--series-1)" opacity="0.10"/>`;
+    s += `<path d="${cone(O.bands.p25, O.bands.p75)}" fill="var(--series-1)" opacity="0.20"/>`;
+    s += `<path d="${p50}" fill="none" stroke="var(--text-secondary)" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+    if (hasLadder) {
+      const labels = D.ladder.map(r => ({price: r.price, yy: y(r.price), ly: y(r.price) + 3.5})).sort((a, b) => a.ly - b.ly);
+      for (let k = 1; k < labels.length; k++) if (labels[k].ly - labels[k - 1].ly < 12) labels[k].ly = labels[k - 1].ly + 12;
+      const maxY = H - m.b - 2;
+      if (labels[labels.length - 1].ly > maxY) {
+        labels[labels.length - 1].ly = maxY;
+        for (let k = labels.length - 2; k >= 0; k--) if (labels[k + 1].ly - labels[k].ly < 12) labels[k].ly = labels[k + 1].ly - 12;
+      }
+      labels.forEach(l => {
+        s += `<line x1="${x0.toFixed(1)}" x2="${W - m.r}" y1="${l.yy.toFixed(1)}" y2="${l.yy.toFixed(1)}" stroke="var(--text-secondary)" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"/>`;
+        s += `<text x="${W - 2}" y="${l.ly.toFixed(1)}" text-anchor="end">${fmt$(l.price)}</text>`;
+      });
+    }
+    s += `<line x1="${x0.toFixed(1)}" x2="${x0.toFixed(1)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>`;
+    s += `<text x="${x0.toFixed(1)}" y="${m.t - 5}" text-anchor="middle">today</text>`;
+  }
   C.earnings.forEach(e => { const i = C.dates.indexOf(e); if (i >= 0)
     s += `<line x1="${x(i)}" x2="${x(i)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--axis)" stroke-dasharray="3 3"/>`; });
   s += `<path d="${line(C.bb_upper)}" fill="none" stroke="var(--text-secondary)" stroke-width="1" opacity=".5"/>`;
@@ -220,16 +260,30 @@ function drawChart() {
     s += `<path d="M${xx - 5},${yy - 8}L${xx + 5},${yy - 8}L${xx},${yy}Z" fill="var(--critical)" stroke="var(--surface-1)" stroke-width="2"/>`; } });
   s += `<line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" visibility="hidden"/><circle id="xd" r="5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2" visibility="hidden"/>`;
   svg.innerHTML = s;
+  $("outlookCaption").textContent = O
+    ? `Based on 20,000 replays of PTON's own day-to-day moves over the last 3 years, with no assumed trend. In 6 months the middle outcome is ${fmt$(O.end.p50)}; 1 in 4 paths end below ${fmt$(O.end.p25)} and 1 in 4 above ${fmt$(O.end.p75)}; 1 in 10 end below ${fmt$(O.end.p10)} or above ${fmt$(O.end.p90)}. PTON swings about ${O.annual_vol_pct}% a year. News can break this pattern in either direction.`
+    : "";
   const tip = $("tip");
   svg.onmousemove = ev => { const r = svg.getBoundingClientRect(), px = ev.clientX - r.left;
-    const i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / (W - m.l - m.r) * (n - 1)))); if (C.close[i] == null) return;
-    const xx = x(i), yy = y(C.close[i]);
-    $("xh").setAttribute("x1", xx); $("xh").setAttribute("x2", xx); $("xh").setAttribute("visibility", "visible");
-    $("xd").setAttribute("cx", xx); $("xd").setAttribute("cy", yy); $("xd").setAttribute("visibility", "visible");
-    tip.style.display = "block";
-    tip.innerHTML = `<b>${C.dates[i]}</b><br>Close ${fmt$(C.close[i])}<br>Range ${fmt$(C.lo120[i])}–${fmt$(C.hi120[i])}<br>Verdict: ${C.verdict[i]}${C.earnings.includes(C.dates[i]) ? "<br>Earnings day" : ""}`;
-    const tx = xx + 14 + tip.offsetWidth > W ? xx - tip.offsetWidth - 14 : xx + 14;
-    tip.style.left = tx + "px"; tip.style.top = Math.max(0, yy - 40) + "px"; };
+    const i = Math.max(0, Math.min(total - 1, Math.round((px - m.l) / (W - m.l - m.r) * (total - 1))));
+    if (i < n) {
+      if (C.close[i] == null) return;
+      const xx = x(i), yy = y(C.close[i]);
+      $("xh").setAttribute("x1", xx); $("xh").setAttribute("x2", xx); $("xh").setAttribute("visibility", "visible");
+      $("xd").setAttribute("cx", xx); $("xd").setAttribute("cy", yy); $("xd").setAttribute("visibility", "visible");
+      tip.style.display = "block";
+      tip.innerHTML = `<b>${C.dates[i]}</b><br>Close ${fmt$(C.close[i])}<br>Range ${fmt$(C.lo120[i])}–${fmt$(C.hi120[i])}<br>Verdict: ${C.verdict[i]}${C.earnings.includes(C.dates[i]) ? "<br>Earnings day" : ""}`;
+      const tx = Math.max(0, xx + 14 + tip.offsetWidth > W ? xx - tip.offsetWidth - 14 : xx + 14);
+      tip.style.left = tx + "px"; tip.style.top = Math.max(0, yy - 40) + "px";
+    } else if (O) {
+      const j = i - n, xx = x(i), yy = y(O.bands.p50[j]);
+      $("xh").setAttribute("x1", xx); $("xh").setAttribute("x2", xx); $("xh").setAttribute("visibility", "visible");
+      $("xd").setAttribute("visibility", "hidden");
+      tip.style.display = "block";
+      tip.innerHTML = `<b>${O.dates[j]}</b><br>Likely range (middle half): ${fmt$(O.bands.p25[j])}–${fmt$(O.bands.p75[j])}<br>Wide range (8 in 10): ${fmt$(O.bands.p10[j])}–${fmt$(O.bands.p90[j])}`;
+      const tx = Math.max(0, xx + 14 + tip.offsetWidth > W ? xx - tip.offsetWidth - 14 : xx + 14);
+      tip.style.left = tx + "px"; tip.style.top = Math.max(0, Math.min(H - tip.offsetHeight, yy - 40)) + "px";
+    } };
   svg.onmouseleave = () => { tip.style.display = "none"; $("xh").setAttribute("visibility", "hidden"); $("xd").setAttribute("visibility", "hidden"); };
 }
 window.addEventListener("resize", () => D && drawChart());
@@ -266,15 +320,19 @@ function context() {
 }
 
 function ladder() {
-  const R = D.ladder; if (!R) { $("ladder").textContent = "Not available yet."; return; }
+  const R = D.ladder, O = D.outlook; if (!R) { $("ladder").textContent = "Not available yet."; return; }
   const p = loadP(), shares = parseFloat(p.shares), N = D.thresholds.tranches, sold = p.sold || [];
   const per = shares > 0 ? Math.floor(shares / N) : null, last = shares > 0 ? shares - per * (N - 1) : null;
-  let h = "<table><tr><th>Order</th><th>Limit price</th><th>vs. today</th>" + (per ? "<th>Shares</th><th>If it fills</th>" : "") + "<th style=\"text-align:left\">Based on</th></tr>";
+  let h = "<table><tr><th>Order</th><th>Limit price</th><th>vs. today</th><th>Chance to fill (6 mo)</th>" + (per ? "<th>Shares</th><th>If it fills</th>" : "") + "<th style=\"text-align:left\">Based on</th></tr>";
   R.forEach((r, i) => { const n = i === N - 1 ? last : per;
-    h += `<tr${sold[i] ? ' style="opacity:.45"' : ""}><td>${i + 1}${sold[i] ? " ✓" : ""}</td><td><b>${fmt$(r.price)}</b></td><td>+${r.vs_close_pct}%</td>` +
+    const odds = O && O.fill_odds && O.fill_odds[i] != null ? O.fill_odds[i] + "%" : "—";
+    h += `<tr${sold[i] ? ' style="opacity:.45"' : ""}><td>${i + 1}${sold[i] ? " ✓" : ""}</td><td><b>${fmt$(r.price)}</b></td><td>+${r.vs_close_pct}%</td><td>${odds}</td>` +
       (per ? `<td>${n.toLocaleString(undefined, {maximumFractionDigits: 2})}</td><td>$${(n * r.price).toLocaleString(undefined, {maximumFractionDigits: 0})}</td>` : "") +
       `<td style="text-align:left">${esc(r.why)}</td></tr>`; });
-  $("ladder").innerHTML = h + "</table>" + (per ? "" : `<div class="muted" style="margin-top:6px">Enter your shares in "Your sell plan" below to see order sizes.</div>`);
+  const oddsNote = O
+    ? `<div class="muted" style="margin-top:6px">Chance is based on closing prices; limit orders can also fill on brief intraday spikes, so real odds are a bit higher. There's also about a ${O.dip_below_pct}% chance PTON dips below ${fmt$(O.dip_level)} at some point. Don't panic-sell on dips.</div>`
+    : "";
+  $("ladder").innerHTML = h + "</table>" + oddsNote + (per ? "" : `<div class="muted" style="margin-top:6px">Enter your shares in "Your sell plan" below to see order sizes.</div>`);
 }
 
 // ---- private position plan (localStorage only) ----

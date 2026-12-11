@@ -19,3 +19,9 @@ BT_WINDOW = 126           # ~6 months
 BT_TRANCHES = 4
 BT_MIN_GAP = 10           # trading days between tranche sales
 BT_STEP = 21              # start a new window every ~month
+
+OUTLOOK_DAYS = 126
+OUTLOOK_PATHS = 20000
+OUTLOOK_BLOCK = 10
+OUTLOOK_LOOKBACK = 756
+OUTLOOK_SEED = 42

@@ -6,6 +6,7 @@ _Last updated: 2026-12-11_
 - Signal library, backtest, build script, dashboard and CI workflow are written; 24 tests pass.
 - Live build works against real data (2026-12-11: $5.63, HOLD, 46% of range, next earnings 2027-02-04).
 - Live: https://dentoneer.github.io/pton-sell-signal/ (repo Dentoneer/pton-sell-signal, public). First CI refresh succeeded 2026-12-11. Listed in sites-hub.
+- 2026-12-11: Added 6-month block-bootstrap "likely range" cone (`pton/outlook.py`, p10–p90 / p25–p75 / p50) and 6-month ladder fill odds + dip odds to `build.py` and `index.html`.
 
 ## Recent decisions
 - Approach A (range-top signal, tranches) chosen; no forecast line.

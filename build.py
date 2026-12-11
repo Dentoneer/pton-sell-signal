@@ -15,6 +15,7 @@ import yfinance as yf
 from pton import config as C
 from pton.backtest import backtest, followthrough
 from pton.ladder import suggest_ladder
+from pton.outlook import outlook
 from pton.signal import compute_frame, guards
 
 OUT = Path(__file__).parent / "data" / "signal.json"
@@ -75,6 +76,16 @@ def build(df: pd.DataFrame, earnings: pd.DataFrame, targets: dict) -> dict:
     chart = f.tail(CHART_DAYS)
     chart_start = chart.index[0]
 
+    ladder_list = suggest_ladder(
+        float(last["close"]), float(last["lo120"]), float(last["hi120"]),
+        _num(targets.get("median"), 2), _num(targets.get("mean"), 2),
+    )
+    try:
+        out = outlook(f["close"], [r["price"] for r in ladder_list])
+    except Exception as e:
+        print(f"warn: outlook unavailable: {e}", file=sys.stderr)
+        out = None
+
     return {
         "ticker": C.TICKER,
         "as_of": f.index[-1].date().isoformat(),
@@ -103,8 +114,8 @@ def build(df: pd.DataFrame, earnings: pd.DataFrame, targets: dict) -> dict:
         "backtest": backtest(f),
         "followthrough": followthrough(f.iloc[-1000:], 20),
         "targets": {k: _num(targets.get(k), 2) for k in ("low", "mean", "median", "high")},
-        "ladder": suggest_ladder(float(last["close"]), float(last["lo120"]), float(last["hi120"]),
-                                 _num(targets.get("median"), 2), _num(targets.get("mean"), 2)),
+        "ladder": ladder_list,
+        "outlook": out,
         "earnings_history": history[:6],
         "thresholds": {
             "range_window": C.RANGE_WINDOW, "sell_range": C.SELL_RANGE, "watch_range": C.WATCH_RANGE,
