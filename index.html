@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PTON Sell Signal</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface-1: #ffffff;
+  --text-primary: #191919; --text-secondary: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+  --series-1: #257de0; --band: rgba(37,125,224,0.08);
+  --good: #0aac23; --good-text: #006c10; --warning: #fbb315; --serious: #f18a59; --critical: #dc3c3d;
+  --neutral-fill: #efefef;
+}
+@media (prefers-color-scheme: dark) {
+  .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919;
+    --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --band: rgba(51,140,237,0.12);
+    --good-text: #53c556; --neutral-fill: #383838;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh; overflow-x: hidden;
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 20px; }
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 16px; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+h1 { font-size: 15px; font-weight: 600; margin: 0; color: var(--text-secondary); letter-spacing: .02em; }
+h2 { font-size: 15px; margin: 0 0 10px; }
+.muted { color: var(--text-secondary); font-size: 13px; }
+.hero { display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: center; justify-content: space-between; }
+.price { font-size: 40px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.chg { font-size: 15px; margin-left: 8px; color: var(--text-secondary); }
+.badge { display: inline-flex; gap: 10px; align-items: center; padding: 12px 20px; border-radius: 10px;
+  font-size: 22px; font-weight: 700; letter-spacing: .03em; }
+.badge.SELL { background: var(--critical); color: #fff; }
+.badge.WATCH { background: var(--warning); color: #0b0b0b; }
+.badge.HOLD { background: var(--neutral-fill); color: var(--text-primary); }
+.why { margin-top: 6px; font-size: 14px; max-width: 360px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px; margin-top: 16px; }
+.tile { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+.tile .v { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { position: relative; height: 8px; border-radius: 4px; background: var(--grid); margin-top: 8px; }
+.meter .zone { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.meter .dot { position: absolute; top: -4px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%;
+  background: var(--series-1); border: 2px solid var(--surface-1); }
+.notes { display: grid; gap: 8px; margin-top: 14px; }
+.note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px;
+  border: 1px solid var(--border); font-size: 14px; }
+.note .ic { font-weight: 700; width: 20px; text-align: center; flex: none; }
+.note.warn .ic { color: var(--serious); } .note.crit .ic { color: var(--critical); } .note.info .ic { color: var(--series-1); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+.sw { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; border-radius: 2px; }
+.chartbox { position: relative; }
+svg text { fill: var(--text-secondary); font-size: 11px; }
+.tip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); display: none; white-space: nowrap; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+label { display: block; font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+input[type=number], input[type=date] { display: block; width: 100%; margin-top: 3px; padding: 7px 9px; font: inherit;
+  color: var(--text-primary); background: var(--page); border: 1px solid var(--border); border-radius: 6px; }
+.tranches { display: flex; gap: 8px; margin: 6px 0 12px; }
+.tranches button { flex: 1; padding: 10px 0; border-radius: 8px; border: 1px solid var(--border); cursor: pointer;
+  background: var(--page); color: var(--text-primary); font: inherit; }
+.tranches button.done { background: var(--series-1); color: #fff; border-color: transparent; }
+dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: 14px; }
+dt { color: var(--text-secondary); } dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+th:first-child, td:first-child { text-align: left; }
+details summary { cursor: pointer; color: var(--text-secondary); font-size: 13px; margin-top: 8px; }
+@media (max-width: 520px) { .viz-root { padding: 10px; } .card { padding: 14px; } .price { font-size: 32px; } }
+.pos { color: var(--good-text); } .neg { color: var(--critical); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <div class="card">
+    <h1>PTON · PELOTON INTERACTIVE · SELL SIGNAL</h1>
+    <div class="hero" style="margin-top:10px">
+      <div>
+        <span class="price" id="price">—</span><span class="chg" id="chg"></span>
+        <div class="muted" id="asof"></div>
+      </div>
+      <div>
+        <div class="badge" id="badge">—</div>
+        <div class="why muted" id="why"></div>
+      </div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="muted">Position in 6-month range</div><div class="v" id="rp">—</div>
+        <div class="meter" id="meter"></div><div class="muted" id="rangeLbl" style="margin-top:6px"></div></div>
+      <div class="tile"><div class="muted">RSI (14) · overbought ≥ 70</div><div class="v" id="rsi">—</div></div>
+      <div class="tile"><div class="muted">Bollinger %B · top band ≥ 1.0</div><div class="v" id="pb">—</div></div>
+      <div class="tile"><div class="muted">Next earnings</div><div class="v" id="earn">—</div></div>
+    </div>
+    <div class="notes" id="notes"></div>
+  </div>
+
+  <div class="card">
+    <h2>PTON daily close, last 12 months</h2>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--series-1)"></span>Close</span>
+      <span><span class="sw" style="background:var(--band);height:10px"></span>6-month high–low range</span>
+      <span><span class="sw" style="background:var(--text-secondary);height:1px"></span>Bollinger bands</span>
+      <span>▼ SELL day</span><span>┆ Earnings</span>
+    </div>
+    <div class="chartbox" id="chartbox"><svg id="chart" width="100%" height="300"></svg><div class="tip" id="tip"></div></div>
+    <details><summary>Show data table (last 30 days)</summary><div id="tbl"></div></details>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Your sell plan</h2>
+      <div class="muted" style="margin-bottom:10px">Saved only in this browser. Never sent anywhere.</div>
+      <label>Shares held (before any sales)<input type="number" id="shares" min="0" step="any"></label>
+      <label>Cost basis per share ($)<input type="number" id="basis" min="0" step="any"></label>
+      <label>Purchase date<input type="date" id="bought"></label>
+      <div class="muted">Tranches sold (tap to mark)</div>
+      <div class="tranches" id="tranches"></div>
+      <dl id="pos"></dl>
+      <div class="notes" id="taxnotes"></div>
+    </div>
+    <div class="card">
+      <h2>How much to trust the signal</h2>
+      <div id="evidence"></div>
+      <h2 style="margin-top:16px">Context (not part of the signal)</h2>
+      <dl id="context"></dl>
+      <details><summary>Recent earnings</summary><div id="earnTbl"></div></details>
+    </div>
+  </div>
+  <div class="muted">Decision support, not financial advice. The verdict uses price data only and can't predict news. Data: Yahoo Finance via yfinance, refreshed after each US market close.</div>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt$ = v => v == null ? "—" : "$" + v.toFixed(2);
+const pct = (v, d = 0) => v == null ? "—" : (v * 100).toFixed(d) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let D;
+
+fetch("data/signal.json", {cache: "no-store"}).then(r => r.json()).then(d => { D = d; render(); })
+  .catch(e => { $("why").textContent = "Could not load data: " + e; });
+
+function render() {
+  const L = D.latest, G = D.guards, T = D.thresholds;
+  $("price").textContent = fmt$(L.close);
+  $("chg").textContent = (L.change_pct >= 0 ? "+" : "") + L.change_pct.toFixed(2) + "% today";
+  $("asof").textContent = "Close of " + D.as_of;
+  const label = {SELL: "▲ SELL A CHUNK", WATCH: "● WATCH", HOLD: "■ HOLD"}[L.verdict];
+  const b = $("badge"); b.className = "badge " + L.verdict; b.textContent = label;
+  const stretched = [];
+  if (L.rsi >= T.rsi_overbought) stretched.push("RSI " + L.rsi.toFixed(0));
+  if (L.pct_b >= T.pct_b_high) stretched.push("price above the upper Bollinger band");
+  $("why").textContent = {
+    SELL: `Price is in the top ${pct(1 - T.sell_range)} of its 6-month range and stretched (${stretched.join(", ")}). Consider selling one tranche, if you haven't sold one in the last ${T.min_gap} trading days.`,
+    WATCH: `Getting close: ${L.range_pos >= T.watch_range ? pct(L.range_pos) + " of the range" : stretched.join(", ")}. No sale yet. Check back daily.`,
+    HOLD: `Price is mid-range (${pct(L.range_pos)}) and not stretched. Selling now would likely be below what the range offers.`,
+  }[L.verdict];
+
+  $("rp").textContent = pct(L.range_pos);
+  $("meter").innerHTML =
+    `<div class="zone" style="left:${T.watch_range*100}%;width:${(T.sell_range-T.watch_range)*100}%;background:var(--warning);opacity:.5"></div>` +
+    `<div class="zone" style="left:${T.sell_range*100}%;right:0;background:var(--critical);opacity:.5"></div>` +
+    `<div class="dot" style="left:${Math.max(0, Math.min(1, L.range_pos)) * 100}%"></div>`;
+  $("rangeLbl").textContent = `Low ${fmt$(L.lo120)} · High ${fmt$(L.hi120)}`;
+  $("rsi").textContent = L.rsi.toFixed(1);
+  $("pb").textContent = L.pct_b.toFixed(2);
+  $("earn").textContent = G.next_earnings ? `${G.next_earnings}` : "Unknown";
+  if (G.days_to_earnings != null) $("earn").insertAdjacentHTML("afterend", `<div class="muted">in ${G.days_to_earnings} trading days</div>`);
+
+  const notes = [];
+  if (G.earnings_soon) notes.push(["warn", "!", `Earnings in ${G.days_to_earnings} trading days. PTON often moves 10–30% on results, in either direction. Selling one tranche before results reduces that risk.`]);
+  if (G.breakout) notes.push(["info", "↗", "Price closed above its 6-month high, so the range may be breaking upward. Consider waiting for RSI to cool before selling more."]);
+  if (G.trailing_stop) notes.push(["crit", "▼", `Safety net: price is ${pct(-G.drawdown_from_high)} below its 6-month high (alert at ${pct(T.trailing_stop)}). Consider selling the remaining shares rather than waiting for a recovery.`]);
+  $("notes").innerHTML = notes.map(([c, i, t]) => `<div class="note ${c}"><span class="ic">${i}</span><span>${t}</span></div>`).join("");
+
+  drawChart(); table(); evidence(); context(); plan();
+}
+
+function drawChart() {
+  const C = D.chart, svg = $("chart"), W = svg.clientWidth || 900, H = 300;
+  const m = {l: 44, r: 12, t: 10, b: 26}, n = C.dates.length;
+  const vals = [...C.close, ...C.bb_upper, ...C.bb_lower, ...C.hi120, ...C.lo120].filter(v => v != null);
+  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const x = i => m.l + (i / (n - 1)) * (W - m.l - m.r), y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+  const line = (arr) => { let p = "", on = false; arr.forEach((v, i) => { if (v == null) { on = false; return; }
+    p += (on ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1); on = true; }); return p; };
+  let s = "";
+  const ticks = 5; for (let k = 0; k <= ticks; k++) { const v = lo + (hi - lo) * k / ticks, yy = y(v);
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${yy + 4}" text-anchor="end">$${v.toFixed(2)}</text>`; }
+  let lastMonth = "";
+  C.dates.forEach((d, i) => { const mo = d.slice(0, 7); if (mo !== lastMonth) { lastMonth = mo; if (i > 5 && i < n - 10)
+    s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${new Date(d + "T12:00").toLocaleString("en", {month: "short"})}</text>`; } });
+  // range band
+  let band = "", back = "";
+  C.hi120.forEach((v, i) => { if (v != null) band += (band ? "L" : "M") + x(i) + "," + y(v); });
+  for (let i = n - 1; i >= 0; i--) if (C.lo120[i] != null) back += "L" + x(i) + "," + y(C.lo120[i]);
+  if (band) s += `<path d="${band}${back}Z" fill="var(--band)"/>`;
+  C.earnings.forEach(e => { const i = C.dates.indexOf(e); if (i >= 0)
+    s += `<line x1="${x(i)}" x2="${x(i)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--axis)" stroke-dasharray="3 3"/>`; });
+  s += `<path d="${line(C.bb_upper)}" fill="none" stroke="var(--text-secondary)" stroke-width="1" opacity=".5"/>`;
+  s += `<path d="${line(C.bb_lower)}" fill="none" stroke="var(--text-secondary)" stroke-width="1" opacity=".5"/>`;
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${H - m.b}" y2="${H - m.b}" stroke="var(--axis)"/>`;
+  s += `<path d="${line(C.close)}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>`;
+  C.verdict.forEach((v, i) => { if (v === "SELL") { const xx = x(i), yy = y(C.close[i]) - 8;
+    s += `<path d="M${xx - 5},${yy - 8}L${xx + 5},${yy - 8}L${xx},${yy}Z" fill="var(--critical)" stroke="var(--surface-1)" stroke-width="2"/>`; } });
+  s += `<line id="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--text-secondary)" visibility="hidden"/><circle id="xd" r="5" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2" visibility="hidden"/>`;
+  svg.innerHTML = s;
+  const tip = $("tip");
+  svg.onmousemove = ev => { const r = svg.getBoundingClientRect(), px = ev.clientX - r.left;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - m.l) / (W - m.l - m.r) * (n - 1)))); if (C.close[i] == null) return;
+    const xx = x(i), yy = y(C.close[i]);
+    $("xh").setAttribute("x1", xx); $("xh").setAttribute("x2", xx); $("xh").setAttribute("visibility", "visible");
+    $("xd").setAttribute("cx", xx); $("xd").setAttribute("cy", yy); $("xd").setAttribute("visibility", "visible");
+    tip.style.display = "block";
+    tip.innerHTML = `<b>${C.dates[i]}</b><br>Close ${fmt$(C.close[i])}<br>Range ${fmt$(C.lo120[i])}–${fmt$(C.hi120[i])}<br>Verdict: ${C.verdict[i]}${C.earnings.includes(C.dates[i]) ? "<br>Earnings day" : ""}`;
+    const tx = xx + 14 + tip.offsetWidth > W ? xx - tip.offsetWidth - 14 : xx + 14;
+    tip.style.left = tx + "px"; tip.style.top = Math.max(0, yy - 40) + "px"; };
+  svg.onmouseleave = () => { tip.style.display = "none"; $("xh").setAttribute("visibility", "hidden"); $("xd").setAttribute("visibility", "hidden"); };
+}
+window.addEventListener("resize", () => D && drawChart());
+
+function table() {
+  const C = D.chart, n = C.dates.length; let h = "<table><tr><th>Date</th><th>Close</th><th>6-mo low</th><th>6-mo high</th><th>Verdict</th></tr>";
+  for (let i = n - 1; i >= Math.max(0, n - 30); i--) h += `<tr><td>${C.dates[i]}</td><td>${fmt$(C.close[i])}</td><td>${fmt$(C.lo120[i])}</td><td>${fmt$(C.hi120[i])}</td><td>${C.verdict[i]}</td></tr>`;
+  $("tbl").innerHTML = h + "</table>";
+}
+
+function evidence() {
+  const B = D.backtest, F = D.followthrough;
+  let h = "";
+  if (F && F.n) {
+    h += `<p style="margin:0 0 8px">In the last 4 years the rule fired on <b>${F.n}</b> days. After those days, PTON's price <b>fell</b> over the next ${F.horizon} trading days <b>${F.pct_fell}%</b> of the time.
+      The typical (median) change was <b class="${F.median_pct < 0 ? "pos" : "neg"}">${F.median_pct > 0 ? "+" : ""}${F.median_pct}%</b>.
+      The average was <b>${F.mean_pct > 0 ? "+" : ""}${F.mean_pct}%</b>, compared with ${F.all_days_mean_pct > 0 ? "+" : ""}${F.all_days_mean_pct}% after any day.</p>`;
+  }
+  if (B && B.windows) {
+    h += `<p style="margin:0 0 8px">Backtest: in ${B.windows} rolling 6-month windows, selling 4 tranches on SELL days averaged <b>${B.avg_vs_random_pct > 0 ? "+" : ""}${B.avg_vs_random_pct}%</b> compared with a random day, and beat random in ${B.pct_windows_beating_random}% of windows. It captured ${B.avg_capture_of_high_pct}% of each window's high on average.</p>`;
+  }
+  h += `<p class="muted" style="margin:0">Bottom line: on PTON this is close to a coin flip. A typical SELL day is followed by a dip, but the occasional sharp rally pulls the average up. Selling into strength, in chunks, is still better than panic-selling on weak days. Don't expect it to catch the exact top.</p>`;
+  $("evidence").innerHTML = h;
+}
+
+function context() {
+  const t = D.targets, L = D.latest;
+  const up = v => v == null ? "" : ` <span class="muted">(${v > L.close ? "+" : ""}${((v / L.close - 1) * 100).toFixed(0)}%)</span>`;
+  $("context").innerHTML = `<dt>Analyst target, low</dt><dd>${fmt$(t.low)}${up(t.low)}</dd><dt>Analyst target, median</dt><dd>${fmt$(t.median)}${up(t.median)}</dd>
+    <dt>Analyst target, high</dt><dd>${fmt$(t.high)}${up(t.high)}</dd><dt>Distance from 6-mo high</dt><dd>${pct(D.guards.drawdown_from_high, 1)}</dd>`;
+  let h = "<table><tr><th>Date</th><th>EPS est.</th><th>EPS actual</th><th>Surprise</th></tr>";
+  D.earnings_history.forEach(e => h += `<tr><td>${e.date}</td><td>${e.eps_estimate ?? "—"}</td><td>${e.eps_reported ?? "—"}</td><td>${e.surprise_pct == null ? "—" : e.surprise_pct + "%"}</td></tr>`);
+  $("earnTbl").innerHTML = h + "</table>";
+}
+
+// ---- private position plan (localStorage only) ----
+const KEY = "pton-plan-v1";
+const loadP = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
+const saveP = p => localStorage.setItem(KEY, JSON.stringify(p));
+function plan() {
+  const p = loadP(), N = D.thresholds.tranches;
+  p.sold = p.sold || Array(N).fill(false);
+  for (const k of ["shares", "basis", "bought"]) { $(k).value = p[k] ?? ""; $(k).oninput = () => { p[k] = $(k).value; saveP(p); posCalc(p); }; }
+  $("tranches").innerHTML = p.sold.map((s, i) => `<button class="${s ? "done" : ""}" data-i="${i}">${s ? "✓ " : ""}${i + 1}</button>`).join("");
+  $("tranches").querySelectorAll("button").forEach(btn => btn.onclick = () => { const i = +btn.dataset.i; p.sold[i] = !p.sold[i]; saveP(p); plan(); });
+  posCalc(p);
+}
+function posCalc(p) {
+  const N = D.thresholds.tranches, price = D.latest.close, shares = parseFloat(p.shares), basis = parseFloat(p.basis);
+  const soldN = (p.sold || []).filter(Boolean).length;
+  if (!(shares > 0)) { $("pos").innerHTML = `<dt>Enter your shares to see your position</dt><dd></dd>`; $("taxnotes").innerHTML = ""; return; }
+  const left = shares * (N - soldN) / N, chunk = shares / N;
+  let h = `<dt>Shares remaining</dt><dd>${left.toLocaleString(undefined, {maximumFractionDigits: 2})}</dd>
+    <dt>Value remaining</dt><dd>$${(left * price).toLocaleString(undefined, {maximumFractionDigits: 0})}</dd>
+    <dt>One tranche</dt><dd>${chunk.toLocaleString(undefined, {maximumFractionDigits: 2})} sh ≈ $${(chunk * price).toLocaleString(undefined, {maximumFractionDigits: 0})}</dd>`;
+  const tn = [];
+  if (basis > 0) {
+    const g = (price - basis) * left, gp = price / basis - 1;
+    h += `<dt>Gain/loss on remaining</dt><dd class="${g >= 0 ? "pos" : "neg"}">${g >= 0 ? "+" : "−"}$${Math.abs(g).toLocaleString(undefined, {maximumFractionDigits: 0})} (${(gp * 100).toFixed(1)}%)</dd>`;
+    if (p.bought) {
+      const held = Math.floor((Date.now() - new Date(p.bought + "T12:00")) / 864e5), longT = held > 365;
+      h += `<dt>Held</dt><dd>${held} days · ${longT ? "long-term" : "short-term"}</dd>`;
+      if (g >= 0 && !longT && 366 - held <= 90)
+        tn.push(["info", "⏱", `Long-term status in ${366 - held} days. Gains on shares held more than a year are usually taxed at a lower rate. Unless the signal is strong, it may pay to wait.`]);
+      if (g < 0)
+        tn.push(["info", "↘", `You're at a loss. Selling realizes it: losses can offset other gains, plus up to $3,000 a year of ordinary income. ${longT ? "" : "Short-term losses first offset short-term gains. "}Watch the wash-sale rule: don't buy PTON back within 30 days.`]);
+    }
+  }
+  $("pos").innerHTML = h;
+  $("taxnotes").innerHTML = tn.map(([c, i, t]) => `<div class="note ${c}"><span class="ic">${i}</span><span>${t}</span></div>`).join("") +
+    `<div class="muted">Tax notes are general information, not tax advice.</div>`;
+}
+</script>
+</body>
+</html>

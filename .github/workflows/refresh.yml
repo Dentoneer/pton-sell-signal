@@ -1,0 +1,30 @@
+name: Refresh PTON signal
+
+on:
+  schedule:
+    - cron: "30 21 * * 1-5"   # weekdays ~4:30 PM ET (EST); 5:30 PM during EDT
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Tests
+        run: python -m pytest -q
+      - name: Build signal
+        run: python build.py
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/signal.json
+          git diff --cached --quiet || git commit -m "Refresh PTON signal"
+          git push
