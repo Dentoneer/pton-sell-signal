@@ -1,7 +1,7 @@
 {
  "ticker": "PTON",
  "as_of": "2026-12-11",
- "generated_at": "2026-12-11T22:06:06+00:00",
+ "generated_at": "2026-12-12T11:20:02+00:00",
  "latest": {
   "close": 5.465,
   "change_pct": -0.09,
@@ -3545,21 +3545,21 @@
   },
   {
    "date": "2026-02-05",
-   "eps_estimate": -0.05,
-   "eps_reported": -0.03,
-   "surprise_pct": 41.1
+   "eps_estimate": -0.06,
+   "eps_reported": -0.09,
+   "surprise_pct": -53.8
   },
   {
    "date": "2025-11-06",
-   "eps_estimate": 0.01,
-   "eps_reported": 0.06,
-   "surprise_pct": 504.0
+   "eps_estimate": null,
+   "eps_reported": 0.03,
+   "surprise_pct": 927.4
   },
   {
    "date": "2025-08-07",
-   "eps_estimate": -0.03,
-   "eps_reported": 0.11,
-   "surprise_pct": 479.0
+   "eps_estimate": -0.05,
+   "eps_reported": 0.05,
+   "surprise_pct": 194.5
   }
  ],
  "thresholds": {
